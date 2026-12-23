@@ -27,6 +27,7 @@ import {
   tourismSpots,
 } from "../data/villageData";
 import LightboxModal from "../components/LightboxModal";
+import { smoothScrollTo } from "../utils/smoothScroll";
 
 function AnimatedCounter({ value, duration = 1600 }) {
   const ref = useRef(null);
@@ -251,9 +252,7 @@ export default function Home() {
 
             <button
               type="button"
-              onClick={() =>
-                window.scrollTo({ top: window.innerHeight - 64, behavior: "smooth" })
-              }
+              onClick={() => smoothScrollTo(window.innerHeight - 64, 750)}
               className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-white/70 hover:text-[#E8C98F] transition-colors cursor-pointer"
             >
               <span>Gulir Eksplorasi</span>

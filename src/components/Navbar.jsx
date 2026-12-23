@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Compass, ArrowUpRight, Phone } from "lucide-react";
@@ -15,7 +15,56 @@ const navItems = [
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, ready: false, animate: false });
+  const itemRefs = useRef({});
+  const hasMeasuredRef = useRef(false);
   const location = useLocation();
+
+  const activePath =
+    navItems.find((item) =>
+      item.path === "/" ? location.pathname === "/" : location.pathname.startsWith(item.path)
+    )?.path || "/";
+
+  const measureActivePill = useCallback(
+    (shouldAnimate) => {
+      const el = itemRefs.current[activePath];
+      if (!el) return;
+
+      const left = el.offsetLeft;
+      const width = el.offsetWidth;
+      if (width === 0) return;
+
+      setPillStyle({
+        left,
+        width,
+        ready: true,
+        animate: shouldAnimate && hasMeasuredRef.current,
+      });
+      hasMeasuredRef.current = true;
+    },
+    [activePath]
+  );
+
+  useLayoutEffect(() => {
+    measureActivePill(true);
+  }, [measureActivePill]);
+
+  useEffect(() => {
+    const handleResize = () => measureActivePill(false);
+    window.addEventListener("resize", handleResize);
+
+    let cancelled = false;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) measureActivePill(false);
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [measureActivePill]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -66,34 +115,41 @@ export default function Navbar() {
             </div>
           </NavLink>
 
-          {/* Desktop Navigation Pill */}
+          {/* Desktop Navigation Pill — Strictly Horizontal Sliding Indicator */}
           <nav
             aria-label="Navigasi Utama"
-            className="hidden md:flex items-center gap-1 px-1.5 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-xl border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            className="relative hidden md:flex items-center gap-1 px-1.5 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-xl border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
           >
+            {pillStyle.ready && (
+              <span
+                aria-hidden="true"
+                style={{
+                  transform: `translate3d(${pillStyle.left}px, 0, 0)`,
+                  width: `${pillStyle.width}px`,
+                }}
+                className={`pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-full bg-gradient-to-r from-[#E8C98F] via-[#F2DFB6] to-[#D4A359] shadow-[0_6px_18px_-4px_rgba(212,163,89,0.55)] z-0 ${
+                  pillStyle.animate
+                    ? "transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    : ""
+                }`}
+              />
+            )}
+
             {navItems.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 end={item.path === "/"}
+                ref={(node) => {
+                  itemRefs.current[item.path] = node;
+                }}
                 className={({ isActive }) =>
-                  `relative px-4 lg:px-5 py-2 rounded-full text-[13px] font-medium tracking-wide transition-colors duration-300 ${
+                  `relative z-10 px-4 lg:px-5 py-2 rounded-full text-[13px] font-medium tracking-wide transition-colors duration-300 ${
                     isActive ? "text-[#0A120D] font-semibold" : "text-white/80 hover:text-white"
                   }`
                 }
               >
-                {({ isActive }) => (
-                  <>
-                    <span className="relative z-10">{item.name}</span>
-                    {isActive && (
-                      <motion.span
-                        layoutId="nav-active-pill"
-                        className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E8C98F] via-[#F2DFB6] to-[#D4A359] shadow-[0_6px_18px_-4px_rgba(212,163,89,0.55)]"
-                        transition={{ type: "spring", stiffness: 360, damping: 32 }}
-                      />
-                    )}
-                  </>
-                )}
+                {item.name}
               </NavLink>
             ))}
           </nav>

@@ -10,6 +10,7 @@ import {
   Heart,
 } from "lucide-react";
 import { villageAssets, villageInfo } from "../data/villageData";
+import { smoothScrollTo } from "../utils/smoothScroll";
 
 const footerLinks = [
   { name: "Beranda", path: "/" },
@@ -21,7 +22,7 @@ const footerLinks = [
 
 export default function Footer() {
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    smoothScrollTo(0);
   };
 
   return (
@@ -227,9 +228,10 @@ export default function Footer() {
               type="button"
               onClick={scrollToTop}
               aria-label="Kembali ke atas"
-              className="p-2.5 rounded-full bg-white/8 hover:bg-[#D4A359] text-white hover:text-[#0A120D] border border-white/12 transition-all duration-300 cursor-pointer"
+              title="Kembali ke atas"
+              className="group p-2.5 rounded-full bg-white/8 hover:bg-[#D4A359] text-white hover:text-[#0A120D] border border-white/12 transition-all duration-300 active:scale-95 cursor-pointer"
             >
-              <ArrowUp className="w-4 h-4" />
+              <ArrowUp className="w-4 h-4 transition-transform duration-300 group-hover:-translate-y-0.5" />
             </button>
           </div>
         </div>
