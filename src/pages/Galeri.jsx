@@ -1,143 +1,154 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Image, ZoomIn, Filter, Tag } from 'lucide-react';
-import { galleryImages } from '../data/villageData';
-import LightboxModal from '../components/LightboxModal';
+import React, { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ZoomIn, MapPin, Filter } from "lucide-react";
+import { villageAssets, galleryImages } from "../data/villageData";
+import PageHero from "../components/PageHero";
+import LightboxModal from "../components/LightboxModal";
+
+const categories = ["Semua", "Alam", "Wisata", "Pertanian", "Budaya", "Pemerintahan"];
 
 export default function Galeri() {
-  const [selectedCategory, setSelectedCategory] = useState('Semua');
+  const [selectedCategory, setSelectedCategory] = useState("Semua");
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
-  const categories = ['Semua', 'Alam', 'Wisata', 'Pertanian', 'Budaya'];
+  const filteredImages = useMemo(() => {
+    if (selectedCategory === "Semua") return galleryImages;
+    return galleryImages.filter(
+      (img) => img.category.toLowerCase() === selectedCategory.toLowerCase()
+    );
+  }, [selectedCategory]);
 
-  const filteredImages = selectedCategory === 'Semua'
-    ? galleryImages
-    : galleryImages.filter(img => img.category === selectedCategory);
+  const countByCategory = useMemo(() => {
+    const counts = { Semua: galleryImages.length };
+    for (const img of galleryImages) {
+      counts[img.category] = (counts[img.category] || 0) + 1;
+    }
+    return counts;
+  }, []);
 
-  const openLightbox = (index) => {
-    setLightboxIndex(index);
-  };
-
-  const closeLightbox = () => {
+  const handleCategoryChange = (cat) => {
+    setSelectedCategory(cat);
     setLightboxIndex(null);
   };
 
-  const nextLightbox = () => {
-    if (lightboxIndex !== null) {
-      setLightboxIndex((lightboxIndex + 1) % filteredImages.length);
-    }
-  };
-
-  const prevLightbox = () => {
-    if (lightboxIndex !== null) {
-      setLightboxIndex((lightboxIndex - 1 + filteredImages.length) % filteredImages.length);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-slate-50 pt-28 pb-24">
+    <div className="min-h-screen bg-[#F6F5F0]">
+      <PageHero
+        eyebrow="Dokumentasi Visual"
+        breadcrumb="Galeri Foto"
+        title="Galeri Visual"
+        highlight="Desa Argosari"
+        description="Kumpulan potret bentang alam pegunungan, lautan awan Puncak B29, kesuburan ladang sayur Tengger, tradisi adat, dan wajah pemerintahan Desa Argosari."
+        backgroundImage={villageAssets.semeru}
+        backgroundAlt="Fajar keemasan Gunung Semeru di atas lautan awan Desa Argosari"
+        metaItems={[
+          { label: "Total Koleksi", value: `${galleryImages.length} Foto` },
+          { label: "Kategori", value: `${categories.length - 1} Tema` },
+        ]}
+      />
 
-      {/* Header Banner */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
-        <div className="bg-gradient-to-r from-[#20331D] via-[#1A2E17] to-[#619958] rounded-3xl p-8 sm:p-12 text-white relative overflow-hidden shadow-2xl">
-          <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full filter blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 max-w-3xl space-y-4">
-            <span className="px-4 py-1.5 rounded-full text-xs font-semibold bg-white/15 text-emerald-200 border border-white/20 uppercase tracking-widest inline-block">
-              Dokumentasi Visual
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-              Galeri Foto Desa Argosari
-            </h1>
-            <p className="text-gray-200 text-sm sm:text-base font-light leading-relaxed">
-              Koleksi foto lanskap alam, kehidupan masyarakat Suku Tengger, kawasan pertanian subur, serta momen keasrian desa.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-
-        {/* Category Filters */}
-        <div className="flex items-center justify-between flex-wrap gap-4 bg-white p-4 rounded-2xl card-shadow border border-slate-200/80">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider pl-2">
-            <Filter className="w-4 h-4 text-[#619958]" />
-            <span>Kategori Foto:</span>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
+        {/* Category Filter Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-5 rounded-3xl bg-white border border-[#15261C]/8 editorial-card">
+          <div className="flex items-center gap-2.5 pl-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#55665B]">
+            <Filter className="w-4 h-4 text-[#5A8F56]" />
+            <span>Filter Kategori ({filteredImages.length} Foto)</span>
           </div>
 
           <div className="flex items-center flex-wrap gap-2">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${selectedCategory === cat
-                    ? 'bg-[#20331D] text-white shadow-md'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat;
+              const count = countByCategory[cat] || 0;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => handleCategoryChange(cat)}
+                  className={`relative px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
+                    isSelected
+                      ? "bg-[#15261C] text-white shadow-md"
+                      : "bg-[#F6F5F0] text-[#3D4E42] hover:bg-[#ECE9E0]"
                   }`}
-              >
-                {cat}
-              </button>
-            ))}
+                >
+                  <span>{cat}</span>
+                  <span
+                    className={`font-mono-tech text-[10px] px-1.5 py-0.5 rounded-full ${
+                      isSelected ? "bg-white/15 text-[#E8C98F]" : "bg-[#15261C]/8 text-[#55665B]"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Responsive Masonry / Grid Gallery */}
-        <motion.div
-          layout
-          className="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6"
-        >
-          <AnimatePresence>
+        {/* Responsive Masonry Editorial Grid */}
+        <motion.div layout className="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6">
+          <AnimatePresence mode="popLayout">
             {filteredImages.map((image, index) => (
-              <motion.div
+              <motion.button
                 layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.4 }}
+                type="button"
                 key={image.id}
-                onClick={() => openLightbox(index)}
-                className="break-inside-avoid relative rounded-3xl overflow-hidden card-shadow border border-slate-200 group cursor-pointer bg-white"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.35 }}
+                onClick={() => setLightboxIndex(index)}
+                className="text-left w-full break-inside-avoid relative rounded-[1.75rem] overflow-hidden editorial-card border border-[#15261C]/10 group cursor-pointer bg-[#0A120D] block"
               >
-                {/* Image */}
                 <img
                   src={image.url}
                   alt={image.title}
                   loading="lazy"
-                  className="w-full h-auto object-cover group-hover:scale-110 transition-transform duration-700"
+                  className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-700"
                 />
 
-                {/* Hover Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#20331D]/90 via-[#20331D]/40 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 p-6 flex flex-col justify-between">
-
-                  <div className="flex justify-end">
-                    <div className="p-3 rounded-full bg-white/20 backdrop-blur-md text-white shadow-lg">
-                      <ZoomIn className="w-5 h-5" />
-                    </div>
+                {/* Persistent Subtle Bottom Gradient + Enhanced Hover Reveal */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0A120D]/90 via-[#0A120D]/20 to-transparent opacity-85 group-hover:opacity-100 transition-opacity duration-300 p-5 sm:p-6 flex flex-col justify-between">
+                  <div className="flex items-center justify-between">
+                    <span className="px-3 py-1 rounded-full bg-[#0A120D]/70 backdrop-blur-md border border-white/15 font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#E8C98F]">
+                      {image.category}
+                    </span>
+                    <span className="p-2.5 rounded-full bg-white/15 backdrop-blur-md text-white opacity-0 group-hover:opacity-100 transition-all duration-300 scale-90 group-hover:scale-100">
+                      <ZoomIn className="w-4 h-4" />
+                    </span>
                   </div>
 
                   <div className="space-y-1">
-                    <span className="px-3 py-1 rounded-full text-[10px] font-semibold bg-[#619958] text-white inline-block mb-1">
-                      {image.category}
-                    </span>
-                    <h3 className="text-lg font-bold text-white leading-snug">
+                    {image.location && (
+                      <div className="inline-flex items-center gap-1 font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#8CC482]">
+                        <MapPin className="w-3 h-3" />
+                        <span>{image.location}</span>
+                      </div>
+                    )}
+                    <h3 className="font-display text-2xl font-medium text-white leading-snug group-hover:text-[#E8C98F] transition-colors">
                       {image.title}
                     </h3>
                   </div>
                 </div>
-              </motion.div>
+              </motion.button>
             ))}
           </AnimatePresence>
         </motion.div>
-
       </div>
 
-      {/* Lightbox Preview Modal */}
       <LightboxModal
         isOpen={lightboxIndex !== null}
         image={lightboxIndex !== null ? filteredImages[lightboxIndex] : null}
-        onClose={closeLightbox}
-        onNext={nextLightbox}
-        onPrev={prevLightbox}
+        currentIndex={lightboxIndex}
+        totalCount={filteredImages.length}
+        onClose={() => setLightboxIndex(null)}
+        onNext={() =>
+          setLightboxIndex((prev) => (prev + 1) % filteredImages.length)
+        }
+        onPrev={() =>
+          setLightboxIndex(
+            (prev) => (prev - 1 + filteredImages.length) % filteredImages.length
+          )
+        }
       />
     </div>
   );
